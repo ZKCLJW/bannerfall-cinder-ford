@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bannerfall at Cinder Ford</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #171310 radial-gradient(1200px 700px at 50% -10%, #3a2c1e 0%, #171310 60%);
+    color: #efe3cb; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  header { width: 1248px; max-width: 98vw; display: flex; align-items: baseline; gap: 18px; padding: 8px 4px 6px; }
+  header h1 { font-size: 26px; letter-spacing: 1px; color: #f4c95d; text-shadow: 0 2px 0 #5a3a10; }
+  header .sub { font-style: italic; color: #c9b48c; font-size: 15px; }
+  header .spacer { flex: 1; }
+  .diff button, .ctl button {
+    font-family: inherit; cursor: pointer; background: #2c2117; color: #efe3cb;
+    border: 1px solid #8a6a3b; border-radius: 6px; padding: 6px 12px; font-size: 14px;
+  }
+  .diff button.on { background: #8a5a1e; color: #fff7e0; border-color: #f4c95d; }
+  .diff button:hover, .ctl button:hover { background: #4a3419; }
+  main { display: flex; gap: 14px; width: 1248px; max-width: 98vw; }
+  #boardWrap { position: relative; }
+  canvas#board {
+    display: block; border: 3px solid #8a6a3b; border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.65); background: #24301c; cursor: pointer;
+  }
+  #banner {
+    position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none;
+    font-size: 44px; font-weight: bold; letter-spacing: 4px; color: #ffe9b0;
+    text-shadow: 0 3px 0 #000, 0 0 18px rgba(0,0,0,.9), 0 0 34px rgba(244,160,40,.85);
+    opacity: 0; transition: opacity .35s;
+  }
+  aside { width: 356px; display: flex; flex-direction: column; gap: 8px; }
+  .card {
+    background: linear-gradient(180deg, #2e2318, #241a11); border: 1px solid #8a6a3b;
+    border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  }
+  .card h2 { font-size: 13px; letter-spacing: 2px; color: #f4c95d; text-transform: uppercase; margin-bottom: 7px; }
+  #order { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 20px;
+    font-size: 13px; border: 1px solid #6b5230; background: #1d150d;
+  }
+  .chip .dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: bold; color: #fff; }
+  .chip.ally .dot { background: #2e6db4; } .chip.foe .dot { background: #b03a2e; }
+  .chip.now { border-color: #f4c95d; box-shadow: 0 0 0 2px rgba(244,201,93,.45); background: #453114; }
+  .chip.done { opacity: .38; } .chip.dead { opacity: .25; text-decoration: line-through; }
+  #unitCard .name { font-size: 21px; color: #ffe9b0; }
+  #unitCard .cls { font-style: italic; color: #c9b48c; font-size: 14px; margin-bottom: 6px; }
+  .hpbar { height: 12px; background: #120d08; border: 1px solid #6b5230; border-radius: 6px; overflow: hidden; margin: 4px 0 8px; }
+  .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #57b04a, #9be15d); transition: width .4s; }
+  .hpbar i.low { background: linear-gradient(90deg, #c0392b, #e67e22); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; font-size: 13px; text-align: center; }
+  .stats b { display: block; font-size: 17px; color: #ffe9b0; }
+  .stats span { color: #c9b48c; letter-spacing: 1px; font-size: 11px; text-transform: uppercase; }
+  #forecast { display: none; }
+  #forecast .vs { display: flex; justify-content: space-between; font-size: 15px; }
+  #forecast .big { font-size: 22px; color: #ffb35c; font-weight: bold; }
+  #log { height: 82px; overflow-y: auto; font-size: 13.5px; line-height: 1.45; color: #e6d7b8; }
+  #log .foe { color: #ff9d8a; } #log .good { color: #a8e063; } #log .sys { color: #f4c95d; font-style: italic; }
+  #hint { font-size: 13.5px; color: #c9b48c; font-style: italic; min-height: 20px; }
+  .ctl { display: flex; gap: 8px; }
+  .ctl button { flex: 1; padding: 9px 4px; font-size: 14.5px; }
+  .ctl button:disabled { opacity: .4; cursor: default; }
+  footer { width: 1248px; max-width: 98vw; padding: 6px 4px 8px; color: #9a855f; font-size: 13px; display: flex; gap: 22px; flex-wrap: wrap; }
+  footer b { color: #d8c49a; font-weight: normal; }
+  #overlay {
+    position: fixed; inset: 0; display: none; place-items: center; background: rgba(10,7,4,.72); z-index: 5;
+  }
+  #overlay .box {
+    text-align: center; background: linear-gradient(180deg, #38291a, #241a11); border: 2px solid #f4c95d;
+    border-radius: 14px; padding: 40px 64px; box-shadow: 0 24px 70px rgba(0,0,0,.8);
+  }
+  #overlay h2 { font-size: 46px; color: #f4c95d; letter-spacing: 3px; margin-bottom: 10px; }
+  #overlay p { color: #e6d7b8; font-size: 17px; margin-bottom: 20px; line-height: 1.5; }
+  #overlay button {
+    font-family: inherit; font-size: 17px; cursor: pointer; background: #8a5a1e; color: #fff7e0;
+    border: 1px solid #f4c95d; border-radius: 8px; padding: 11px 30px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚑ Bannerfall at Cinder Ford</h1>
+  <span class="sub">Hold the ford. Break the Ashen warband.</span>
+  <span class="spacer"></span>
+  <div class="diff" id="diff">
+    <button data-d="0">Story</button><button data-d="1" class="on">Standard</button><button data-d="2">Hard</button>
+  </div>
+</header>
+<main>
+  <div id="boardWrap">
+    <canvas id="board" width="832" height="576"></canvas>
+    <div id="banner"></div>
+  </div>
+  <aside>
+    <section class="card"><h2 id="roundTitle">Round 1 — Turn order</h2><div id="order"></div></section>
+    <section class="card" id="unitCard"><h2>Unit</h2><div id="unitBody">Select a unit.</div></section>
+    <section class="card" id="forecast"><h2>Combat forecast</h2><div id="forecastBody"></div></section>
+    <section class="card"><h2>Battle log</h2><div id="log"></div></section>
+    <div id="hint"></div>
+    <div class="ctl">
+      <button id="skillBtn">✦ Skill</button>
+      <button id="waitBtn">Wait</button>
+      <button id="undoBtn">Undo move</button>
+      <button id="restartBtn">Restart</button>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span><b>Mouse</b> select · move · attack</span>
+  <span><b>Arrows + Enter</b> cursor</span>
+  <span><b>Esc</b> cancel</span>
+  <span><b>Space</b> wait</span>
+  <span>Forest +2 DEF · Hill +1 range for bows &amp; ember · Fort heals 6</span>
+</footer>
+<div id="overlay"><div class="box"><h2 id="ovTitle"></h2><p id="ovText"></p><button id="ovBtn">Play again</button></div></div>
+<script src="src/data.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/art.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
